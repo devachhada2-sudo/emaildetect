@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+
+{% block title %}Scan Results | PhishGuard AI{% endblock %}
+
+{% block extra_css %}
+<style>
+    .result-card {
+        border-top: 5px solid;
+    }
+    .status-phishing { border-color: var(--danger); }
+    .status-safe { border-color: var(--success); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-md-8">
+        <div class="card p-4 result-card {% if scan.is_phishing %}status-phishing{% else %}status-safe{% endif %}">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3 class="fw-bold mb-0">Analysis Report</h3>
+                <span class="risk-badge {% if scan.risk_level == 'HIGH' %}risk-high{% elif scan.risk_level == 'MEDIUM' %}risk-medium{% else %}risk-safe{% endif %}">
+                    {{ scan.risk_level }} RISK
+                </span>
+            </div>
+
+            <div class="bg-dark bg-opacity-50 p-3 rounded mb-4">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p class="text-dim mb-1">Sender</p>
+                        <p class="fw-bold mb-0">{{ scan.sender }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p class="text-dim mb-1">Subject</p>
+                        <p class="fw-bold mb-0">{{ scan.subject }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <h5 class="fw-bold mb-3">Email Content</h5>
+            <div class="p-3 bg-dark bg-opacity-25 border border-secondary rounded mb-4" style="max-height: 200px; overflow-y: auto;">
+                {{ scan.content|linebreaks }}
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="card p-3 h-100 bg-opacity-10 border-danger">
+                        <h6 class="text-danger fw-bold"><i class="fas fa-exclamation-triangle me-2"></i>Suspicious Elements</h6>
+                        <ul class="list-unstyled mb-0 small">
+                            {% for word in scan.result.suspicious_words %}
+                            <li class="badge bg-danger bg-opacity-25 text-danger border border-danger m-1">{{ word }}</li>
+                            {% empty %}
+                            <li class="text-dim">No suspicious keywords found.</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card p-3 h-100 bg-opacity-10 border-warning">
+                        <h6 class="text-warning fw-bold"><i class="fas fa-link me-2"></i>URL Analysis</h6>
+                        <ul class="list-unstyled mb-0 small">
+                            {% for url in scan.result.suspicious_urls %}
+                            <li class="text-warning text-truncate d-block">{{ url }}</li>
+                            {% empty %}
+                            <li class="text-dim">All URLs appear legitimate or no URLs found.</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- New Advanced Insights Section -->
+            <div class="mt-4">
+                <h5 class="fw-bold mb-3"><i class="fas fa-microscope text-info me-2"></i>Advanced AI Insights</h5>
+                <div class="card bg-dark bg-opacity-50 border-info p-3">
+                    {% if scan.result.header_analysis.findings %}
+                        <div class="mb-3">
+                            <h6 class="text-info small fw-bold">Header & Spoofing Analysis</h6>
+                            {% for finding in scan.result.header_analysis.findings %}
+                            <div class="alert alert-danger bg-dark bg-opacity-50 border-danger border-opacity-25 py-2 px-3 small mb-2">
+                                <i class="fas fa-user-secret me-2"></i>{{ finding }}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    {% if scan.result.header_analysis.detailed_urls %}
+                        <div>
+                            <h6 class="text-info small fw-bold">Deep URL Inspection</h6>
+                            {% for entry in scan.result.header_analysis.detailed_urls %}
+                            <div class="mb-2 p-2 border-start border-info bg-dark bg-opacity-25">
+                                <code class="small text-dim d-block mb-1">{{ entry.url|truncatechars:60 }}</code>
+                                {% for flag in entry.flags %}
+                                <span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 me-1" style="font-size: 0.7rem;">
+                                    {{ flag }}
+                                </span>
+                                {% endfor %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-dim small mb-0">No advanced anomalies detected in headers or URL structures.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card p-4">
+            <h5 class="fw-bold mb-3">Recommendations</h5>
+            {% for rec in scan.result.security_recommendations %}
+            <div class="d-flex mb-2 small">
+                <i class="fas fa-check-circle text-primary me-2 mt-1"></i>
+                <p class="mb-0">{{ rec }}</p>
+            </div>
+            {% endfor %}
+            <div class="d-grid mt-4">
+                <button onclick="window.print()" class="btn btn-outline-info btn-sm">
+                    <i class="fas fa-download me-2"></i>Download PDF Report
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
